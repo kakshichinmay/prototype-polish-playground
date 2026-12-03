@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## ELORA prototype
+- The app is a single phone-frame prototype in src/components/elora with in-memory state; no backend until the user asks for persistence.

@@ -49,7 +49,7 @@ export function EloraApp() {
   const ctx = { plan, setPlan, pts, setPts, day, setDay, claimed, setClaimed, routine, setRoutine, filter, setFilter, q, setQ, pid, cmp, setCmp, cart, setCart, done, shelf, setShelf, orderNo, setOrderNo, go, openProduct, addToCart, toggleCmp, addToShelf, toggleStep, say };
 
   return (
-    <div className="relative mx-auto flex h-[min(860px,calc(100vh-2rem))] w-full max-w-[400px] flex-col overflow-hidden rounded-[2.75rem] border-[10px] border-foreground bg-background shadow-phone">
+    <div className="relative mx-auto flex h-[min(860px,calc(100vh-2rem))] w-[400px] max-w-full flex-col overflow-hidden rounded-[2.75rem] border-[10px] border-foreground bg-background shadow-phone">
       <div className="pointer-events-none absolute left-1/2 top-2 z-30 h-6 w-28 -translate-x-1/2 rounded-full bg-foreground" />
       {view !== "splash" && (
         <header className="z-20 flex items-center gap-3 bg-background/85 px-5 pb-3 pt-10 backdrop-blur-md">
