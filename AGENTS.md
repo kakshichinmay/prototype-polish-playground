@@ -31,3 +31,4 @@ use the editor.
 
 ## ELORA prototype
 - The app is a single phone-frame prototype in src/components/elora with in-memory state; no backend until the user asks for persistence.
+- Keep ad eligibility, pricing and attribution in advertising.ts and the session ledger in useAdvertising; placements and the studio share this ledger so shopper actions drive reports without fabricated metrics.

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Bell, BookOpen, Check, ChevronRight, Crown, Gift, Heart, Home, Layers, Minus, Package, Plus, Search, ShoppingBag, Sparkles, Star, Sun, Moon, Trash2, Trophy, User, X } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Check, ChevronRight, Crown, Gift, Heart, Home, Layers, Megaphone, Minus, Package, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Star, Sun, Moon, Trash2, Trophy, User, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AdPlacement } from "./AdPlacement";
+import { AdConsole, AdControls } from "./AdConsole";
+import { useAdvertising, type Advertising } from "./useAdvertising";
 import logo from "@/assets/elora-logo.jpg.asset.json";
 import { Bottle } from "./Bottle";
 import {
@@ -7,13 +11,14 @@ import {
   type PlanName, type Product, type ShelfStatus,
 } from "./data";
 
-type View = "splash" | "home" | "learn" | "shelf" | "shop" | "pdp" | "cmp" | "cart" | "done" | "rew" | "me" | "plans";
+type View = "splash" | "home" | "learn" | "shelf" | "shop" | "pdp" | "cmp" | "cart" | "done" | "rew" | "me" | "plans" | "ads" | "ad-settings";
 type Tab = "home" | "shelf" | "shop" | "rew" | "me";
-const TAB_OF: Record<View, Tab> = { splash: "home", home: "home", learn: "home", shelf: "shelf", shop: "shop", pdp: "shop", cmp: "shop", cart: "shop", done: "shop", rew: "rew", me: "me", plans: "me" };
-const BACK: Partial<Record<View, View>> = { learn: "home", pdp: "shop", cmp: "shop", cart: "shop", done: "shop", plans: "me" };
-const TITLES: Partial<Record<View, string>> = { learn: "Learn", shelf: "My Beauty Shelf", shop: "Marketplace", pdp: "Product", cmp: "Compare", cart: "Your bag", done: "Order placed", rew: "Rewards", me: "Beauty Profile", plans: "Plans" };
+const TAB_OF: Record<View, Tab> = { splash: "home", home: "home", learn: "home", shelf: "shelf", shop: "shop", pdp: "shop", cmp: "shop", cart: "shop", done: "shop", rew: "rew", me: "me", plans: "me", ads: "me", "ad-settings": "me" };
+const BACK: Partial<Record<View, View>> = { learn: "home", pdp: "shop", cmp: "shop", cart: "shop", done: "shop", plans: "me", ads: "me", "ad-settings": "me" };
+const TITLES: Partial<Record<View, string>> = { learn: "Learn", shelf: "My Beauty Shelf", shop: "Marketplace", pdp: "Product", cmp: "Compare", cart: "Your bag", done: "Order placed", rew: "Rewards", me: "Beauty Profile", plans: "Plans", ads: "Advertising", "ad-settings": "Ad preferences" };
 
 export function EloraApp() {
+  const ads = useAdvertising();
   const [view, setView] = useState<View>("splash");
   const [plan, setPlan] = useState<PlanName>("Essential");
   const [pts, setPts] = useState(240);
@@ -46,7 +51,7 @@ export function EloraApp() {
   const toggleStep = (key: string) => setDone((d) => ({ ...d, [key]: !d[key] }));
   const bagCount = cart.reduce((a, l) => a + l.qty, 0);
 
-  const ctx = { plan, setPlan, pts, setPts, day, setDay, claimed, setClaimed, routine, setRoutine, filter, setFilter, q, setQ, pid, cmp, setCmp, cart, setCart, done, shelf, setShelf, orderNo, setOrderNo, go, openProduct, addToCart, toggleCmp, addToShelf, toggleStep, say };
+  const ctx = { ads, plan, setPlan, pts, setPts, day, setDay, claimed, setClaimed, routine, setRoutine, filter, setFilter, q, setQ, pid, cmp, setCmp, cart, setCart, done, shelf, setShelf, orderNo, setOrderNo, go, openProduct, addToCart, toggleCmp, addToShelf, toggleStep, say };
 
   return (
     <div className="relative mx-auto flex h-[min(860px,calc(100vh-2rem))] w-[400px] max-w-full flex-col overflow-hidden rounded-[2.75rem] border-[10px] border-foreground bg-background shadow-phone">
@@ -54,7 +59,7 @@ export function EloraApp() {
       {view !== "splash" && (
         <header className="z-20 flex items-center gap-3 bg-background/85 px-5 pb-3 pt-10 backdrop-blur-md">
           {BACK[view] ? (
-            <button aria-label="Back" onClick={() => go(BACK[view]!)} className="grid h-9 w-9 place-items-center rounded-full bg-card shadow-soft"><ArrowLeft className="h-4 w-4" /></button>
+            <button aria-label="Back" onClick={() => { const back = BACK[view]; if (back) go(back); }} className="grid h-9 w-9 place-items-center rounded-full bg-card shadow-soft"><ArrowLeft className="h-4 w-4" /></button>
           ) : (
             <img src={logo.url} alt="ELORA" className="h-9 w-9 rounded-full object-cover object-[50%_30%] scale-150" />
           )}
@@ -79,6 +84,8 @@ export function EloraApp() {
           {view === "rew" && <Rewards {...ctx} />}
           {view === "me" && <Me {...ctx} />}
           {view === "plans" && <Plans {...ctx} />}
+          {view === "ads" && <AdConsole ads={ads} say={say} />}
+          {view === "ad-settings" && <div className="px-5 pb-8"><AdControls ads={ads} /></div>}
         </div>
       </div>
       {view !== "splash" && (
@@ -100,6 +107,7 @@ export function EloraApp() {
 }
 
 type Ctx = {
+  ads: Advertising;
   plan: PlanName; setPlan: (p: PlanName) => void; pts: number; setPts: (f: (n: number) => number) => void; day: number; setDay: (f: (n: number) => number) => void;
   claimed: boolean; setClaimed: (b: boolean) => void; routine: "Products" | "AM" | "PM"; setRoutine: (r: "Products" | "AM" | "PM") => void;
   filter: (typeof CATEGORIES)[number]; setFilter: (f: (typeof CATEGORIES)[number]) => void; q: string; setQ: (s: string) => void; pid: number;
@@ -207,8 +215,9 @@ function HomeV(c: Ctx) {
 
       <div>
         <div className="mb-3 flex items-end justify-between"><h3 className="font-serif text-2xl font-semibold">Picked for your goals</h3><button onClick={() => c.go("shop")} className="text-xs font-semibold text-accent">See all</button></div>
-        <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 pb-2">{[4, 6, 8, 2].map((i) => <div key={i} className="w-36 shrink-0"><ProductCard p={productById(i)!} onOpen={() => c.openProduct(i)} /></div>)}</div>
+        <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 pb-2">{PRODUCTS.map((p) => <div key={p.id} className="w-36 shrink-0"><ProductCard p={p} onOpen={() => c.openProduct(p.id)} /></div>)}</div>
       </div>
+      <AdPlacement ads={c.ads} context={{ format: "home", organicCount: PRODUCTS.length + low.length }} openProduct={c.openProduct} say={c.say} />
     </div>
   );
 }
@@ -286,14 +295,18 @@ function Shop(c: Ctx) {
         <input type="search" aria-label="Search products" placeholder="Search cleansers, serums, SPF…" value={c.q} onChange={(e) => c.setQ(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground" />
       </label>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">{CATEGORIES.map((f) => <Chip key={f} on={c.filter === f} onClick={() => c.setFilter(f)}>{f}</Chip>)}</div>
+      <div className="flex items-center justify-between text-[10px] text-muted-foreground"><span>{list.length} organic products</span><Button variant="ghost" size="sm" className="h-7 px-2 text-[10px]" onClick={() => c.go("ad-settings")}><ShieldCheck />Ad preferences</Button></div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-6">
-        {list.map((p) => { const on = c.cmp.includes(p.id); return (
+        {list.map((p, i) => { const on = c.cmp.includes(p.id); return (
+          <div key={p.id} className="contents">
+          {((c.q.trim() && i === 3) || (!c.q.trim() && c.filter !== "All" && i === 1)) && <AdPlacement ads={c.ads} context={{ format: c.q.trim() ? "search" : "category", category: c.filter, query: c.q, organicCount: list.length }} openProduct={c.openProduct} say={c.say} />}
           <div key={p.id} className="relative">
             <ProductCard p={p} onOpen={() => c.openProduct(p.id)} />
             <button onClick={() => c.toggleCmp(p.id)} aria-pressed={on} className={`mt-2 w-full rounded-full py-1.5 text-xs font-semibold ring-1 transition-colors ${on ? "bg-primary text-primary-foreground ring-primary" : "ring-border"}`}>{on ? "✓ Comparing" : "+ Compare"}</button>
-          </div>); })}
+          </div></div>); })}
         {list.length === 0 && <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">No products match your search.</p>}
       </div>
+      {!c.q.trim() && c.filter !== "All" && <AdPlacement ads={c.ads} context={{ format: "banner", category: c.filter, organicCount: list.length }} openProduct={c.openProduct} say={c.say} />}
       {c.cmp.length > 0 && (
         <div className="sticky bottom-3 flex items-center gap-3 rounded-full bg-foreground p-2 pl-5 text-background shadow-phone">
           <span className="flex-1 text-sm font-semibold">{c.cmp.length} selected</span>
@@ -306,7 +319,8 @@ function Shop(c: Ctx) {
 }
 
 function Pdp(c: Ctx) {
-  const p = productById(c.pid)!;
+  const p = productById(c.pid);
+  if (!p) return null;
   const owned = c.shelf.find((s) => productById(s.id)?.cat === p.cat);
   return (
     <div className="space-y-5 px-5 pb-8">
@@ -326,6 +340,11 @@ function Pdp(c: Ctx) {
         <Btn variant="ghost" onClick={() => c.toggleCmp(p.id)}>{c.cmp.includes(p.id) ? "✓ Comparing" : "Compare"}</Btn>
         <Btn onClick={() => c.addToCart(p.id)}><ShoppingBag className="h-4 w-4" /> Add to bag</Btn>
       </div>
+      <section className="border-t border-border pt-5"><h3 className="font-serif text-xl font-semibold">Reviews</h3><div className="mt-2"><Rating p={p} /></div><p className="mt-2 text-xs text-muted-foreground">Aggregate ratings from the prototype catalogue; individual reviews are not available.</p></section>
+      <section className="border-t border-border pt-5"><h3 className="mb-3 font-serif text-xl font-semibold">Similar options</h3><div className="grid grid-cols-2 gap-4">
+        {PRODUCTS.filter(x => x.id !== p.id).sort((a, b) => Number(b.cat === p.cat) - Number(a.cat === p.cat)).slice(0, 5).map(x => <ProductCard key={x.id} p={x} onOpen={() => c.openProduct(x.id)} />)}
+        <AdPlacement ads={c.ads} context={{ format: "similar", category: p.cat, productId: p.id, organicCount: 5 }} openProduct={c.openProduct} say={c.say} />
+      </div></section>
     </div>
   );
 }
@@ -388,7 +407,7 @@ function Cart(c: Ctx) {
           <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><span>Total</span><span className="text-primary">{rupees(sub + fee)}</span></div>
         </div>
       </Card>
-      <Btn className="w-full py-4" onClick={() => { c.setOrderNo("EL" + String(Date.now()).slice(-6)); c.setCart(() => []); c.setPts((p) => p + Math.floor((sub + fee) / 20)); c.go("done"); }}>Place order · {rupees(sub + fee)}</Btn>
+      <Btn className="w-full py-4" onClick={() => { const order = "EL" + String(Date.now()); c.ads.placeOrder(order, c.cart); c.setOrderNo(order); c.setCart(() => []); c.setPts((p) => p + Math.floor((sub + fee) / 20)); c.go("done"); }}>Place order · {rupees(sub + fee)}</Btn>
       <p className="text-center text-xs text-muted-foreground">Prototype checkout — no payment is taken.</p>
     </div>
   );
@@ -451,6 +470,8 @@ function Me(c: Ctx) {
         <ul className="mt-3 space-y-3">{diary.map(([d, t, e]) => <li key={d} className="flex gap-3 text-sm"><span className="text-lg">{e}</span><div><p className="font-medium">{t}</p><p className="text-xs text-muted-foreground">{d}</p></div></li>)}</ul>
       </Card>
       <button onClick={() => c.go("plans")} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-3xl bg-card p-4 text-left ring-1 ring-border"><Crown className="h-5 w-5 text-gold" /><span className="text-sm font-semibold">Plans & membership</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></button>
+      <Button variant="outline" className="h-auto w-full justify-between whitespace-normal py-4" onClick={() => c.go("ad-settings")}><span className="flex items-center gap-3"><ShieldCheck />Ad preferences</span><ChevronRight /></Button>
+      <Button variant="outline" className="h-auto w-full justify-between whitespace-normal py-4" onClick={() => c.go("ads")}><span className="flex items-center gap-3"><Megaphone />Advertising studio</span><ChevronRight /></Button>
     </div>
   );
 }
